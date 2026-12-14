@@ -1,0 +1,79 @@
+%% T102 — Use Case Diagram JobConnect (3 Aktor: Pelamar, Rekruter, Admin)
+%% Ekspor ke: 03_DOKUMENTASI/UseCase.png
+
+flowchart LR
+    Pelamar(["Aktor: Pelamar"])
+    Rekruter(["Aktor: Rekruter / HRD"])
+    Admin(["Aktor: Admin"])
+
+    subgraph Sistem["Sistem Web JobConnect"]
+        direction TB
+
+        subgraph Auth["Autentikasi & Sesi"]
+            UC01(["Daftar Akun Pelamar / Rekruter"])
+            UC02(["Masuk & Keluar Sistem"])
+        end
+
+        subgraph ModulPelamar["Modul Pelamar"]
+            UC03(["Kelola Biodata, Foto, Skill & Minat"])
+            UC04(["Isi & Ubah Kuesioner 7 Dimensi Kebiasaan"])
+            UC05(["Jelajahi Deck Lowongan & Swipe"])
+            UC06(["Lihat Skor & Rincian 10 Dimensi"])
+            UC07(["Lihat Daftar Mutual Match"])
+            UC08(["Pantau Status, Riwayat & Batalkan Lamaran"])
+            UC09(["Lihat Dashboard Pelamar & Nonaktifkan Akun"])
+        end
+
+        subgraph ModulRekruter["Modul Rekruter / HRD"]
+            UC10(["Kelola Profil & Logo Perusahaan"])
+            UC11(["CRUD & Arsipkan Lowongan + 6 Budaya Kerja"])
+            UC12(["Jelajahi Deck Kandidat per Lowongan & Swipe"])
+            UC13(["Lihat Daftar Match Kandidat"])
+            UC14(["Ubah Tahap Seleksi & Tulis Catatan"])
+            UC15(["Lihat Dashboard & Laporan Corong + Ekspor CSV"])
+        end
+
+        subgraph ModulAdmin["Modul Admin"]
+            UC16(["Lihat Dashboard Agregat Platform"])
+            UC17(["Aktifkan / Nonaktifkan Akun Pengguna"])
+            UC18(["Verifikasi / Cabut Verifikasi Perusahaan"])
+            UC19(["CRUD Kategori Lowongan & Keterampilan"])
+            UC20(["Uji Internal Mesin Skor /uji-skor"])
+        end
+    end
+
+    %% Relasi Pelamar
+    Pelamar --- UC01
+    Pelamar --- UC02
+    Pelamar --- UC03
+    Pelamar --- UC04
+    Pelamar --- UC05
+    Pelamar --- UC06
+    Pelamar --- UC07
+    Pelamar --- UC08
+    Pelamar --- UC09
+
+    %% Relasi Rekruter
+    Rekruter --- UC01
+    Rekruter --- UC02
+    Rekruter --- UC06
+    Rekruter --- UC10
+    Rekruter --- UC11
+    Rekruter --- UC12
+    Rekruter --- UC13
+    Rekruter --- UC14
+    Rekruter --- UC15
+
+    %% Relasi Admin
+    Admin --- UC02
+    Admin --- UC16
+    Admin --- UC17
+    Admin --- UC18
+    Admin --- UC19
+    Admin --- UC20
+
+    %% Ketergantungan Inti
+    UC05 -. "<<include>>" .-> UC04
+    UC05 -. "<<include>>" .-> UC06
+    UC12 -. "<<include>>" .-> UC06
+    UC11 -. "<<include>>" .-> UC10

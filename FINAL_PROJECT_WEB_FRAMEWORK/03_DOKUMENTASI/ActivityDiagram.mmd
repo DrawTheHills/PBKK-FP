@@ -1,0 +1,49 @@
+%% T103 — Activity Diagram Alur Lengkap: Profil -> Swipe Dua Arah -> Match -> Seleksi Lamaran
+%% Ekspor ke: 03_DOKUMENTASI/ActivityDiagram.png
+
+flowchart TD
+    Start((Mulai)) --> P1["Pelamar: Daftar & Masuk Akun"]
+    P1 --> P2["Pelamar: Isi Biodata, Skill, Minat & Kuesioner 7 Dimensi"]
+    P2 --> S1{"Sistem (ProfilLengkapFilter):\nApakah is_complete = 1?"}
+    S1 -- "Tidak" --> P2
+    S1 -- "Ya" --> P3["Pelamar: Buka Halaman Deck Lowongan"]
+
+    P3 --> S2["Sistem (DeckService): Jalankan 5 Gerbang Keras\n(Published, Verified, Belum Disapu, Komute WFO, Minat)"]
+    S2 --> S3["Sistem (MatchScoreService): Hitung Skor 0-100\n(40% Kualifikasi + 60% Kebiasaan) & Urutkan Menurun"]
+    S3 --> P4["Pelamar: Tinjau Kartu, Skor & Rincian 10 Dimensi"]
+    P4 --> P5{"Pelamar: Keputusan Swipe\n(Geser / Tombol / Panah)?"}
+
+    P5 -- "Kiri (Lewati)" --> S4["Sistem: Simpan swipes (direction=left)\n& Kartu Tidak Muncul Lagi"]
+    S4 --> P4
+
+    P5 -- "Kanan (Suka)" --> S5["Sistem (MatchService): Mulai Transaksi DB\nINSERT swipes (actor=candidate, direction=right)\nDijaga Indeks Unik (actor_role, candidate_id, job_id)"]
+    S5 --> S6{"Sistem: Apakah Rekruter\nsudah swipe kanan?"}
+    S6 -- "Belum" --> S7["Sistem: Commit Transaksi\nMinat Tercatat, Menunggu Rekruter"]
+
+    S7 --> R1["Rekruter: Masuk & Buka Deck Kandidat per Lowongan"]
+    R1 --> S8["Sistem (DeckService + MatchScoreService):\nTampilkan Kandidat Terurut Skor Menurun"]
+    S8 --> R2{"Rekruter: Keputusan Swipe\nuntuk Kandidat?"}
+    R2 -- "Kiri (Lewati)" --> R3["Sistem: Simpan swipes (actor=recruiter, left)"]
+    R3 --> EndSkip((Selesai - Tanpa Match))
+
+    R2 -- "Kanan (Suka)" --> S9["Sistem (MatchService): Mulai Transaksi Anti-Balapan\n1. INSERT swipes (actor=recruiter, right)\n2. Cek swipe kanan Pelamar -> Ditemukan"]
+    S6 -- "Sudah" --> S10
+    S9 --> S10["Sistem: INSERT IGNORE INTO matches\nDijaga Indeks Unik (candidate_id, job_id)\nBekukan match_score & score_breakdown JSON"]
+    S10 --> S11{"affectedRows() == 1?"}
+    S11 -- "Tidak (Pihak lain lebih dulu)" --> S12["Sistem: Commit tanpa duplikat lamaran"]
+    S11 -- "Ya" --> S13["Sistem: INSERT applications (status=baru)\n+ INSERT application_status_logs awal\n-> Commit Transaksi"]
+
+    S12 --> M1["Pelamar & Rekruter: Notifikasi Mutual Match\n& Tampil di Halaman Daftar Match"]
+    S13 --> M1
+
+    M1 --> L1{"Rekruter / Pelamar:\nAksi pada Lamaran"}
+    L1 -- "Pelamar Batalkan\n(sebelum status akhir)" --> L2["Sistem (LamaranService): Validasi Status\nUPDATE status=dibatalkan + Catat Log (1 Transaksi)"]
+    L2 --> EndFinal((Selesai - Status Akhir))
+
+    L1 -- "Rekruter Ubah Tahap" --> L3{"Sistem (LamaranService):\nTransisi Sah Sesuai Peta?\nbaru->penyaringan->wawancara->penawaran->diterima/ditolak"}
+    L3 -- "Tidak (Lompatan)" --> L4["Sistem: Tolak Perubahan\nTampilkan Pesan Tahap Sah Berikutnya"]
+    L4 --> L1
+    L3 -- "Ya" --> L5["Sistem: UPDATE applications.status\n+ INSERT application_status_logs + Catatan\ndalam 1 Transaksi DB"]
+    L5 --> L6{"Status Akhir?\n(diterima / ditolak)"}
+    L6 -- "Belum" --> L1
+    L6 -- "Ya" --> EndFinal

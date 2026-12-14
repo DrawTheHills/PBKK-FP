@@ -1,0 +1,179 @@
+%% T104 — Entity Relationship Diagram (ERD) JobConnect — 13 Tabel Berelasi & 19 Kunci Asing
+%% Ekspor ke: 02_DATABASE/ERD.png
+
+erDiagram
+    companies {
+        INT id PK
+        VARCHAR name
+        VARCHAR slug UK "UNIQUE"
+        VARCHAR industry
+        ENUM size "1-10|11-50|51-200|200+"
+        VARCHAR city
+        VARCHAR district
+        VARCHAR logo_path "NULL"
+        TEXT description
+        DATETIME verified_at "NULL"
+        DATETIME created_at
+        DATETIME updated_at
+    }
+
+    users {
+        INT id PK
+        INT company_id FK "NULL, SET NULL"
+        VARCHAR name
+        VARCHAR email UK "UNIQUE"
+        VARCHAR password_hash
+        ENUM role "admin|recruiter|candidate"
+        TINYINT is_active "DEFAULT 1"
+        DATETIME created_at
+        DATETIME updated_at
+    }
+
+    candidate_profiles {
+        INT id PK
+        INT user_id FK, UK "UNIQUE, CASCADE"
+        VARCHAR headline
+        TEXT bio
+        VARCHAR photo_path "NULL"
+        VARCHAR city
+        VARCHAR district
+        ENUM education_level "sma|d3|s1|s2|s3"
+        TINYINT experience_years
+        ENUM productive_hours "pagi|siang|malam|fleksibel"
+        ENUM work_mode "wfo|hybrid|wfh"
+        ENUM work_style "mandiri|campuran|kolaboratif"
+        ENUM env_pace "tenang|seimbang|dinamis"
+        ENUM overtime_tolerance "jarang|sesekali|sering"
+        ENUM comm_style "tertulis|campuran|lisan"
+        SMALLINT max_commute_minutes
+        TINYINT is_complete "DEFAULT 0"
+        DATETIME created_at
+        DATETIME updated_at
+    }
+
+    job_categories {
+        INT id PK
+        VARCHAR name UK "UNIQUE"
+        VARCHAR slug UK "UNIQUE"
+        DATETIME created_at
+        DATETIME updated_at
+    }
+
+    skills {
+        INT id PK
+        VARCHAR name UK "UNIQUE"
+        VARCHAR slug UK "UNIQUE"
+        DATETIME created_at
+        DATETIME updated_at
+    }
+
+    jobs {
+        INT id PK
+        INT company_id FK "CASCADE"
+        INT category_id FK "RESTRICT"
+        VARCHAR title
+        VARCHAR slug UK "UNIQUE"
+        TEXT description
+        VARCHAR city
+        VARCHAR district
+        INT salary_min "NULL"
+        INT salary_max "NULL"
+        ENUM min_education "sma|d3|s1|s2|s3"
+        TINYINT min_experience_years
+        ENUM work_hours "pagi|siang|malam|fleksibel"
+        ENUM work_mode "wfo|hybrid|wfh"
+        ENUM work_style "mandiri|campuran|kolaboratif"
+        ENUM env_pace "tenang|seimbang|dinamis"
+        ENUM overtime_expectation "jarang|sesekali|sering"
+        ENUM comm_style "tertulis|campuran|lisan"
+        ENUM status "draft|published|archived"
+        INT view_count "DEFAULT 0"
+        DATETIME published_at "NULL"
+        DATETIME created_at
+        DATETIME updated_at
+    }
+
+    candidate_skills {
+        INT id PK
+        INT candidate_id FK, UK "UQ(candidate_id,skill_id)"
+        INT skill_id FK, UK "CASCADE"
+    }
+
+    job_skills {
+        INT id PK
+        INT job_id FK, UK "UQ(job_id,skill_id)"
+        INT skill_id FK, UK "CASCADE"
+    }
+
+    candidate_interests {
+        INT id PK
+        INT candidate_id FK, UK "UQ(candidate_id,category_id)"
+        INT category_id FK, UK "CASCADE"
+    }
+
+    swipes {
+        INT id PK
+        ENUM actor_role UK "UQ(actor_role,candidate_id,job_id)"
+        INT candidate_id FK, UK "CASCADE"
+        INT job_id FK, UK "CASCADE"
+        ENUM direction "right|left"
+        TINYINT score_snapshot
+        DATETIME created_at
+    }
+
+    matches {
+        INT id PK
+        INT candidate_id FK, UK "UQ(candidate_id,job_id)"
+        INT job_id FK, UK "CASCADE"
+        TINYINT match_score
+        JSON score_breakdown
+        DATETIME matched_at
+    }
+
+    applications {
+        INT id PK
+        INT match_id FK, UK "UNIQUE, CASCADE"
+        INT candidate_id FK "CASCADE"
+        INT job_id FK "CASCADE"
+        ENUM status "baru|penyaringan|wawancara|penawaran|diterima|ditolak|dibatalkan"
+        DATETIME created_at
+        DATETIME updated_at
+    }
+
+    application_status_logs {
+        INT id PK
+        INT application_id FK "CASCADE"
+        VARCHAR from_status "NULL"
+        VARCHAR to_status
+        INT changed_by FK "NULL, SET NULL"
+        TEXT note "NULL"
+        DATETIME created_at
+    }
+
+    %% Relasi Kunci Asing (19 FK)
+    companies ||--o{ users : "memiliki rekruter (SET NULL)"
+    users ||--o| candidate_profiles : "memiliki 1 profil (CASCADE)"
+    companies ||--o{ jobs : "membuka lowongan (CASCADE)"
+    job_categories ||--o{ jobs : "mengelompokkan (RESTRICT)"
+
+    candidate_profiles ||--o{ candidate_skills : "punya skill (CASCADE)"
+    skills ||--o{ candidate_skills : "dimiliki pelamar (CASCADE)"
+
+    jobs ||--o{ job_skills : "mensyaratkan (CASCADE)"
+    skills ||--o{ job_skills : "dipakai lowongan (CASCADE)"
+
+    candidate_profiles ||--o{ candidate_interests : "meminati (CASCADE)"
+    job_categories ||--o{ candidate_interests : "diminati pelamar (CASCADE)"
+
+    candidate_profiles ||--o{ swipes : "disapu / menyapu (CASCADE)"
+    jobs ||--o{ swipes : "sasaran swipe (CASCADE)"
+
+    candidate_profiles ||--o{ matches : "bermatch (CASCADE)"
+    jobs ||--o{ matches : "bermatch (CASCADE)"
+
+    matches ||--|| applications : "melahirkan 1 lamaran (CASCADE)"
+    candidate_profiles ||--o{ applications : "melamar (CASCADE)"
+    jobs ||--o{ applications : "dilamar (CASCADE)"
+
+    applications ||--o{ application_status_logs : "mencatat riwayat (CASCADE)"
+    users ||--o{ application_status_logs : "mengubah status (SET NULL)"
